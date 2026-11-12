@@ -1,0 +1,41 @@
+BOARD english 7
+MODE manual
+MOVE 3 5 3 3
+MOVE 1 2 3 4
+MOVE 0 3 2 3
+MOVE 3 3 3 5
+MOVE 1 4 3 4
+MOVE 3 5 3 3
+MOVE 2 6 2 4
+MOVE 4 6 2 6
+MOVE 4 4 4 6
+MOVE 6 4 4 4
+MOVE 4 3 4 5
+MOVE 6 3 4 3
+MOVE 4 2 4 4
+MOVE 6 2 4 2
+MOVE 4 1 4 3
+MOVE 2 3 2 5
+MOVE 2 1 2 3
+MOVE 3 2 3 4
+MOVE 3 0 3 2
+MOVE 4 4 4 2
+MOVE 4 6 4 4
+MOVE 2 3 4 5
+MOVE 4 4 4 6
+MOVE 4 2 2 2
+SHUFFLE xxo..xx/xxoo.xx/......./..oo.o./.....o./xx...xx/xxo..xx
+MOVE 4 5 2 5
+MOVE 3 2 3 4
+MOVE 0 2 2 2
+MOVE 1 3 3 1
+SHUFFLE xxo..xx/xx...xx/..oo.../o....../......./xx...xx/xx...xx
+SHUFFLE xx...xx/xx...xx/....o../....o../.o....o/xx...xx/xx...xx
+SHUFFLE xx...xx/xx...xx/......./....o.o/..o..../xxo..xx/xx...xx
+SHUFFLE xx...xx/xx.ooxx/......./o....../o....../xx...xx/xx...xx
+MOVE 1 4 1 2
+SHUFFLE xx...xx/xx...xx/.....o./......./......./xxo..xx/xxo..xx
+SHUFFLE xx...xx/xx.o.xx/o..o.../......./......./xx...xx/xx...xx
+SHUFFLE xx...xx/xx...xx/......./......./......./xx.ooxx/xx.o.xx
+MOVE 6 3 4 3
+MOVE 5 4 3 2

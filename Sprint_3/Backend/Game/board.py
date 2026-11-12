@@ -1,4 +1,5 @@
 from enum import Enum
+import random
 
 class CellState(Enum):
     INVALID = 0 #not part of the board shape  
@@ -44,6 +45,16 @@ class Board:
 
     def set_cell(self, row, col, state):
         self.grid[row][col] = state
+
+    def randomize(self, rng=None):
+        """Shuffle pegs and holes among the playable cells. Peg and hole counts don't change."""
+        rng = rng or random.Random()
+        cells = [(r, c) for r in range(self.size) for c in range(self.size)
+                 if self.grid[r][c] != CellState.INVALID]
+        states = [self.grid[r][c] for r, c in cells]
+        rng.shuffle(states)
+        for (r, c), state in zip(cells, states):
+            self.grid[r][c] = state
 
 
 class EnglishBoard(Board):

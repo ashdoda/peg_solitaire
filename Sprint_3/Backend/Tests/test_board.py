@@ -1,3 +1,5 @@
+import random
+
 from Game.board import EnglishBoard, CellState, DiamondBoard, HexagonBoard
 
 
@@ -63,3 +65,24 @@ class TestBoardShapes:
         # (0, 2) is on the hexagon's wide top edge but outside the diamond
         assert HexagonBoard(7).get_cell(0, 2) == CellState.PEG
         assert DiamondBoard(7).get_cell(0, 2) == CellState.INVALID
+
+
+class TestBoardRandomize:
+    def test_randomize_keeps_peg_and_hole_counts(self):
+        board = EnglishBoard(7)
+        board.set_cell(3, 1, CellState.EMPTY)
+        board.set_cell(1, 3, CellState.EMPTY)
+        pegs = board.peg_count()
+        holes = sum(row.count(CellState.EMPTY) for row in board.grid)
+        board.randomize(random.Random(5))
+        assert board.peg_count() == pegs
+        assert sum(row.count(CellState.EMPTY) for row in board.grid) == holes
+
+    def test_randomize_never_touches_cells_off_the_board(self):
+        board = HexagonBoard(9)
+        invalid_before = {(r, c) for r in range(9) for c in range(9)
+                          if board.get_cell(r, c) == CellState.INVALID}
+        board.randomize(random.Random(5))
+        invalid_after = {(r, c) for r in range(9) for c in range(9)
+                         if board.get_cell(r, c) == CellState.INVALID}
+        assert invalid_before == invalid_after

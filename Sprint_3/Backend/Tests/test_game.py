@@ -158,3 +158,26 @@ class TestCreateGame:
     def test_invalid_mode_rejected(self):
         with pytest.raises(ValueError):
             create_game("robot", 7, "english")
+
+
+class TestManualRandomize:
+    def test_randomize_keeps_pegs_and_leaves_a_legal_move(self):
+        game = ManualGame(7, "english")
+        game.make_move(3, 1, 3, 3)
+        pegs = game.board.peg_count()
+        assert game.randomize(random.Random(11)) is True
+        assert game.board.peg_count() == pegs
+        assert game.has_valid_moves()
+
+    @pytest.mark.parametrize("board_type", ["english", "hexagon", "diamond"])
+    def test_randomize_works_on_every_board_type(self, board_type):
+        game = ManualGame(9, board_type)
+        assert game.randomize(random.Random(2)) is True
+
+    def test_randomize_does_nothing_when_game_is_over(self):
+        game = ManualGame(7, "english")
+        clear_board(game)
+        game.board.set_cell(3, 3, CellState.PEG)  # one peg left: game over
+        before = [row[:] for row in game.board.grid]
+        assert game.randomize(random.Random(1)) is False
+        assert game.board.grid == before

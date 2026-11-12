@@ -70,6 +70,22 @@ class Game:
 class ManualGame(Game):
     """Moves come from the player through make_move()."""
     mode = "manual"
+    MAX_SHUFFLE_ATTEMPTS = 1000
+
+    def randomize(self, rng=None):
+        """Shuffle the pegs, retrying until a legal move exists.
+        Return True on success. If the game is already over, or no playable
+        shuffle is found, the board is left as it was and False is returned."""
+        if self.is_game_over():
+            return False
+        rng = rng or random.Random()
+        original = [row[:] for row in self.board.grid]
+        for _ in range(self.MAX_SHUFFLE_ATTEMPTS):
+            self.board.randomize(rng)
+            if self.has_valid_moves():
+                return True
+        self.board.grid = original
+        return False
 
 
 class AutomatedGame(Game):

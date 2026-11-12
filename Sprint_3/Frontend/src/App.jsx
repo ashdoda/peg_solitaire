@@ -24,14 +24,22 @@ export default function App() {
   const [boardType, setBoardType] = useState("english");
   const [mode, setMode] = useState("manual");
   const [autoPlaying, setAutoPlaying] = useState(false);
+  const [record, setRecord] = useState(false);
+  const [replayPlaying, setReplayPlaying] = useState(false);
   const [game, setGame] = useState(null);
   const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState("");
 
-  async function newGame(size, type, gameMode) {
+  async function newGame(size, type, gameMode, recordGame) {
     setAutoPlaying(false);
+    setReplayPlaying(false);
     try {
-      const { ok, data } = await post("/new-game", { size, boardType: type, mode: gameMode });
+      const { ok, data } = await post("/new-game", {
+        size,
+        boardType: type,
+        mode: gameMode,
+        record: recordGame,
+      });
       if (ok) {
         setGame(data);
         setSelected(null);
@@ -46,7 +54,7 @@ export default function App() {
 
   // start with the defaults shown in the form: size 7, English
   useEffect(() => {
-    newGame("7", "english", "manual");
+    newGame("7", "english", "manual", false);
   }, []);
 
   async function autoStep() {
@@ -72,8 +80,63 @@ export default function App() {
     return () => clearInterval(timer);
   }, [autoPlaying]);
 
+  async function startReplay() {
+    setAutoPlaying(false);
+    try {
+      const { ok, data } = await post("/replay/start", {});
+      if (ok) {
+        setGame(data);
+        setSelected(null);
+        setMessage("");
+        setReplayPlaying(true);
+      } else {
+        setMessage(data.error);
+      }
+    } catch {
+      setMessage(SERVER_DOWN);
+    }
+  }
+
+  async function replayStep() {
+    try {
+      const { ok, data } = await post("/replay/step", {});
+      if (!ok) {
+        setMessage(data.error);
+        setReplayPlaying(false);
+        return;
+      }
+      setGame(data);
+      if (data.replay.finished) setReplayPlaying(false);
+    } catch {
+      setMessage(SERVER_DOWN);
+      setReplayPlaying(false);
+    }
+  }
+
+  // while a replay is playing, one recorded event is shown every 400 ms
+  useEffect(() => {
+    if (!replayPlaying) return;
+    const timer = setInterval(replayStep, 400);
+    return () => clearInterval(timer);
+  }, [replayPlaying]);
+
+  async function randomize() {
+    try {
+      const { ok, data } = await post("/randomize", {});
+      if (ok) {
+        setGame(data);
+        setSelected(null);
+        setMessage("");
+      } else {
+        setMessage(data.error);
+      }
+    } catch {
+      setMessage(SERVER_DOWN);
+    }
+  }
+
   async function handleCellClick(row, col) {
-    if (!game || game.gameOver || game.mode === "automated") return;
+    if (!game || game.gameOver || game.replay || game.mode === "automated") return;
     const cell = game.board[row][col];
 
     if (cell === "peg") {
@@ -164,6 +227,13 @@ export default function App() {
             </div>
           )}
           {game && <p>Pegs left: {game.pegCount}</p>}
+          {game && game.recording && <p>Recording this game</p>}
+          {game && game.replay && (
+            <p>
+              Replay: event {game.replay.position} of {game.replay.total}
+              {game.replay.finished ? " (finished)" : ""}
+            </p>
+          )}
           {message && <p className="error" role="alert">{message}</p>}
           {game && game.gameOver && (
             <p className="banner">{RESULT_TEXT[game.result]} Press New Game to play again.</p>
@@ -179,13 +249,36 @@ export default function App() {
               onChange={(e) => setSizeText(e.target.value)}
             />
           </label>
-          <button onClick={() => newGame(sizeText, boardType, mode)}>New Game</button>
-          {game && game.mode === "automated" && (
+          <label>
+            <input
+              type="checkbox"
+              checked={record}
+              onChange={(e) => setRecord(e.target.checked)}
+            />
+            Record game
+          </label>
+          <small>Press New Game to start a recorded game.</small>
+          <button onClick={() => newGame(sizeText, boardType, mode, record)}>New Game</button>
+          <button onClick={startReplay}>Replay</button>
+          {game && game.replay && (
+            <button
+              onClick={() => setReplayPlaying(!replayPlaying)}
+              disabled={game.replay.finished}
+            >
+              {replayPlaying ? "Pause" : "Resume"}
+            </button>
+          )}
+          {game && !game.replay && game.mode === "manual" && (
+            <button onClick={randomize} disabled={game.gameOver}>
+              Randomize
+            </button>
+          )}
+          {game && !game.replay && game.mode === "automated" && (
             <button
               onClick={() => setAutoPlaying(!autoPlaying)}
               disabled={game.gameOver}
             >
-              {autoPlaying ? "Pause" : "Auto Play"}
+              {autoPlaying ? "Pause" : "Autoplay"}
             </button>
           )}
         </div>
