@@ -108,7 +108,7 @@ class TestApi:
         assert self.client.post("/api/randomize").status_code == 400
 
     def test_randomize_rejected_when_game_is_over(self):
-        game = app_module.game
+        game = app_module.session.game
         for r in range(7):
             for c in range(7):
                 if game.board.get_cell(r, c) == CellState.PEG:
@@ -117,7 +117,7 @@ class TestApi:
         assert self.client.post("/api/randomize").status_code == 400
 
     def test_recording_is_saved_after_each_move(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(app_module, "RECORDINGS_DIR", tmp_path)
+        monkeypatch.setattr(app_module.session, "recordings_dir", tmp_path)
         self.client.post("/api/new-game", json={
             "size": "7", "boardType": "english", "record": True})
         self.client.post("/api/move", json={
@@ -128,14 +128,14 @@ class TestApi:
             "BOARD english 7", "MODE manual", "MOVE 3 1 3 3"]
 
     def test_no_file_is_written_when_record_is_off(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(app_module, "RECORDINGS_DIR", tmp_path)
+        monkeypatch.setattr(app_module.session, "recordings_dir", tmp_path)
         self.client.post("/api/new-game", json={"size": "7", "boardType": "english"})
         self.client.post("/api/move", json={
             "fromRow": 3, "fromCol": 1, "toRow": 3, "toCol": 3})
         assert list(tmp_path.glob("game_*.txt")) == []
 
     def test_automated_moves_and_shuffles_are_recorded(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(app_module, "RECORDINGS_DIR", tmp_path)
+        monkeypatch.setattr(app_module.session, "recordings_dir", tmp_path)
         self.client.post("/api/new-game", json={
             "size": "7", "boardType": "english", "mode": "automated", "record": True})
         self.client.post("/api/auto-move")
@@ -147,7 +147,7 @@ class TestApi:
         assert "SHUFFLE " in texts[1]
 
     def test_replay_start_and_step_reproduce_the_game(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(app_module, "RECORDINGS_DIR", tmp_path)
+        monkeypatch.setattr(app_module.session, "recordings_dir", tmp_path)
         self.client.post("/api/new-game", json={
             "size": "7", "boardType": "english", "record": True})
         self.client.post("/api/move", json={
@@ -160,14 +160,14 @@ class TestApi:
         assert stepped["replay"]["finished"] is True
 
     def test_replay_start_without_recordings_returns_404(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(app_module, "RECORDINGS_DIR", tmp_path / "missing")
+        monkeypatch.setattr(app_module.session, "recordings_dir", tmp_path / "missing")
         assert self.client.post("/api/replay/start").status_code == 404
 
     def test_replay_step_without_replay_returns_400(self):
         assert self.client.post("/api/replay/step").status_code == 400
 
     def test_moves_are_blocked_during_a_replay(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(app_module, "RECORDINGS_DIR", tmp_path)
+        monkeypatch.setattr(app_module.session, "recordings_dir", tmp_path)
         self.client.post("/api/new-game", json={
             "size": "7", "boardType": "english", "record": True})
         self.client.post("/api/replay/start")
@@ -177,7 +177,7 @@ class TestApi:
         assert self.client.post("/api/randomize").status_code == 400
 
     def test_new_game_ends_a_replay(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(app_module, "RECORDINGS_DIR", tmp_path)
+        monkeypatch.setattr(app_module.session, "recordings_dir", tmp_path)
         self.client.post("/api/new-game", json={
             "size": "7", "boardType": "english", "record": True})
         self.client.post("/api/replay/start")
@@ -186,7 +186,7 @@ class TestApi:
         assert data["replay"] is None
 
     def test_state_reports_whether_the_game_is_being_recorded(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(app_module, "RECORDINGS_DIR", tmp_path)
+        monkeypatch.setattr(app_module.session, "recordings_dir", tmp_path)
         plain = self.client.post("/api/new-game", json={
             "size": "7", "boardType": "english"}).get_json()
         assert plain["recording"] is False

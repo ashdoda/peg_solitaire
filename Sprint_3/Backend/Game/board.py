@@ -10,6 +10,7 @@ class Board:
     MIN_SIZE = 7
     MAX_SIZE = 21
     SIZE_ERROR = f"Size must be an odd number from {MIN_SIZE} to {MAX_SIZE}"
+    SYMBOLS = {CellState.INVALID: "x", CellState.EMPTY: ".", CellState.PEG: "o"}
 
     def __init__(self, size):
         if (not isinstance(size, int)
@@ -45,6 +46,35 @@ class Board:
 
     def set_cell(self, row, col, state):
         self.grid[row][col] = state
+
+    def snapshot(self):
+        """Return a copy of the cells that restore() can put back later."""
+        return [row[:] for row in self.grid]
+
+    def restore(self, snapshot):
+        self.grid = [row[:] for row in snapshot]
+
+    def to_rows(self):
+        """Describe the board as one string per row: x off the board, . hole, o peg."""
+        return ["".join(self.SYMBOLS[cell] for cell in row) for row in self.grid]
+
+    def load_rows(self, rows):
+        """Set the cells from to_rows() output.
+        Raise ValueError, leaving the board unchanged, if rows don't fit this board."""
+        if len(rows) != self.size or any(len(row) != self.size for row in rows):
+            raise ValueError("Shuffle event does not match the board size")
+        by_symbol = {symbol: state for state, symbol in self.SYMBOLS.items()}
+        new_grid = []
+        for r, row in enumerate(rows):
+            new_row = []
+            for c, symbol in enumerate(row):
+                state = by_symbol.get(symbol)
+                off_board = self.grid[r][c] == CellState.INVALID
+                if state is None or (state == CellState.INVALID) != off_board:
+                    raise ValueError("Shuffle event does not match the board shape")
+                new_row.append(state)
+            new_grid.append(new_row)
+        self.grid = new_grid
 
     def randomize(self, rng=None):
         """Shuffle pegs and holes among the playable cells. Peg and hole counts don't change."""

@@ -79,12 +79,12 @@ class ManualGame(Game):
         if self.is_game_over():
             return False
         rng = rng or random.Random()
-        original = [row[:] for row in self.board.grid]
+        original = self.board.snapshot()
         for _ in range(self.MAX_SHUFFLE_ATTEMPTS):
             self.board.randomize(rng)
             if self.has_valid_moves():
                 return True
-        self.board.grid = original
+        self.board.restore(original)
         return False
 
 

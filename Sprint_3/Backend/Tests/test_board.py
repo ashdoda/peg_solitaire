@@ -86,3 +86,47 @@ class TestBoardRandomize:
         invalid_after = {(r, c) for r in range(9) for c in range(9)
                          if board.get_cell(r, c) == CellState.INVALID}
         assert invalid_before == invalid_after
+
+
+class TestBoardSnapshotAndEncoding:
+    def test_restore_puts_back_the_snapshot(self):
+        board = EnglishBoard(7)
+        saved = board.snapshot()
+        board.set_cell(3, 1, CellState.EMPTY)
+        board.restore(saved)
+        assert board.get_cell(3, 1) == CellState.PEG
+        assert board.get_cell(3, 3) == CellState.EMPTY
+
+    def test_snapshot_is_a_copy_not_a_view(self):
+        board = EnglishBoard(7)
+        saved = board.snapshot()
+        board.set_cell(3, 1, CellState.EMPTY)
+        assert saved[3][1] == CellState.PEG
+
+    def test_to_rows_describes_the_opening_board(self):
+        rows = EnglishBoard(7).to_rows()
+        assert rows[0] == "xxoooxx"
+        assert rows[3] == "ooo.ooo"
+
+    def test_load_rows_round_trips_a_shuffled_board(self):
+        board = HexagonBoard(9)
+        board.randomize(random.Random(8))
+        other = HexagonBoard(9)
+        other.load_rows(board.to_rows())
+        assert other.grid == board.grid
+
+    def test_load_rows_with_wrong_size_changes_nothing(self):
+        board = EnglishBoard(7)
+        before = board.snapshot()
+        with pytest.raises(ValueError):
+            board.load_rows(["ooo"] * 3)
+        assert board.grid == before
+
+    def test_load_rows_with_a_peg_off_the_board_changes_nothing(self):
+        board = EnglishBoard(7)
+        before = board.snapshot()
+        rows = board.to_rows()
+        rows[0] = "ooooooo"  # the corners are not part of the English board
+        with pytest.raises(ValueError):
+            board.load_rows(rows)
+        assert board.grid == before

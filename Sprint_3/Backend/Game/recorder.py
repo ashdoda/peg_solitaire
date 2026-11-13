@@ -1,7 +1,3 @@
-from Game.board import CellState
-
-SYMBOLS = {CellState.INVALID: "x", CellState.EMPTY: ".", CellState.PEG: "o"}
-
 
 class GameRecorder:
     """Collects the events of one game and writes them as a text recording."""
@@ -20,9 +16,7 @@ class GameRecorder:
         self.events.append(f"MOVE {from_row} {from_col} {to_row} {to_col}")
 
     def record_shuffle(self, board):
-        rows = ["".join(SYMBOLS[board.get_cell(r, c)] for c in range(board.size))
-                for r in range(board.size)]
-        self.events.append("SHUFFLE " + "/".join(rows))
+        self.events.append("SHUFFLE " + "/".join(board.to_rows()))
 
     def to_text(self):
         lines = [f"BOARD {self.board_type} {self.size}", f"MODE {self.mode}", *self.events]

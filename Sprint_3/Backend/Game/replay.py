@@ -1,7 +1,4 @@
-from Game.board import CellState
 from Game.game import create_game
-
-SYMBOLS = {"x": CellState.INVALID, ".": CellState.EMPTY, "o": CellState.PEG}
 
 
 class GameReplay:
@@ -57,15 +54,4 @@ class GameReplay:
         return (kind, data)
 
     def _apply_shuffle(self, rows):
-        board = self.game.board
-        if len(rows) != board.size or any(len(row) != board.size for row in rows):
-            raise ValueError("Shuffle event does not match the board size")
-        # check everything first so a bad event can't leave a half-changed board
-        for r, row in enumerate(rows):
-            for c, symbol in enumerate(row):
-                off_board = board.get_cell(r, c) == CellState.INVALID
-                if symbol not in SYMBOLS or (SYMBOLS[symbol] == CellState.INVALID) != off_board:
-                    raise ValueError("Shuffle event does not match the board shape")
-        for r, row in enumerate(rows):
-            for c, symbol in enumerate(row):
-                board.set_cell(r, c, SYMBOLS[symbol])
+        self.game.board.load_rows(rows)
